@@ -40,6 +40,8 @@ button:disabled {
     cursor: not-allowed;
 }
 
+/* الصفحة الأولى */
+
 #startScreen {
     position: fixed;
     inset: 0;
@@ -92,6 +94,8 @@ button:disabled {
     margin-top: 12px;
     padding: 14px;
 }
+
+/* واجهة الواقع المعزز */
 
 #app {
     display: none;
@@ -163,6 +167,8 @@ a-scene {
 .hidden {
     display: none !important;
 }
+
+/* لوحة التحكم */
 
 #bottomPanel {
     position: absolute;
@@ -250,6 +256,8 @@ a-scene {
     width: 100%;
     display: none;
 }
+
+/* نافذة النشاط التعليمي */
 
 #activityModal {
     display: none;
@@ -348,7 +356,7 @@ a-scene {
 
 <body>
 
-<!-- الصفحة الأولى -->
+<!-- الصفحة الأولى: التعليمات -->
 
 <div id="startScreen">
     <div class="start-card">
@@ -416,7 +424,7 @@ a-scene {
         </div>
 
         <div id="modelList">
-            <button class="model-choice" data-index="0">الأصول المصرية</button>
+            <button class="model-choice" data-index="0">أمنحتب الثاني</button>
             <button class="model-choice" data-index="1">مجمع أهرامات الجيزة</button>
             <button class="model-choice" data-index="2">كليوباترا</button>
             <button class="model-choice" data-index="3">العمود المصري</button>
@@ -484,28 +492,28 @@ a-scene {
 const models = [
 
     {
-        name: "الأصول المصرية",
+        name: "أمنحتب الثاني",
 
-        url: "https://raw.githubusercontent.com/doahmed123/my-project1/main/lowpoly_egiptian_assets_gameready.glb",
+        url: "https://raw.githubusercontent.com/doahmed123/my-project1/main/amenhotep_ii.glb",
 
         description:
-            "مجموعة من الأصول والعناصر المصرية ثلاثية الأبعاد. استكشف التكوين العام للمجسمات ولاحظ اختلاف الأشكال والأحجام والعلاقات المكانية بينها.",
+            "مجسم ثلاثي الأبعاد للملك أمنحتب الثاني، يتيح استكشاف الهيئة العامة للمجسم وملاحظة تفاصيله وخصائصه الشكلية من اتجاهات مشاهدة مختلفة.",
 
         activity: {
             question:
-                "عند استكشاف مجموعة من العناصر المصرية ثلاثية الأبعاد، ما الإجراء الذي يساعدك على إدراك العلاقات المكانية بين عناصرها؟",
+                "عند استكشاف مجسم أمنحتب الثاني ثلاثي الأبعاد، ما الإجراء الذي يساعدك على تكوين تصور بصري أكثر شمولًا عن شكله؟",
 
             options: [
-                "ملاحظة مواقع العناصر وأحجامها بالنسبة إلى بعضها",
-                "التركيز على اسم الملف فقط",
-                "تجاهل اختلاف أحجام العناصر",
-                "النظر إلى الشاشة دون استكشاف المجسم"
+                "تدوير المجسم وملاحظة تفاصيله من اتجاهات متعددة",
+                "الاكتفاء بقراءة اسم المجسم",
+                "مشاهدة المجسم من زاوية واحدة فقط",
+                "تجاهل الأجزاء والتفاصيل البصرية"
             ],
 
             correct: 0,
 
             explanation:
-                "إجابة صحيحة. ملاحظة مواقع العناصر وأحجامها وعلاقاتها بعضها ببعض تساعد على تنمية مهارة إدراك العلاقات المكانية والتمييز البصري بين العناصر."
+                "إجابة صحيحة. تدوير المجسم ومشاهدته من اتجاهات متعددة يساعد على إدراك خصائصه الشكلية وتفاصيله، وتكوين تصور بصري أكثر شمولًا عن المجسم ثلاثي الأبعاد."
         }
     },
 
@@ -809,12 +817,12 @@ function createARModels() {
     /*
        توزيع المجسمات حول الموقع الأساسي.
 
-       الأصول المصرية: 8 أمتار شمال نقطة GPS.
+       أمنحتب الثاني: 8 أمتار شمال نقطة GPS.
        مجمع الأهرامات: 12 مترًا شرق نقطة GPS.
        كليوباترا: 12 مترًا شمال نقطة GPS.
        العمود المصري: 12 مترًا غرب نقطة GPS.
 
-       الشمال والشرق اتجاهان جغرافيان، وليسا اتجاه نظر الطالب.
+       الشمال والشرق اتجاهان جغرافيان وليسا اتجاه نظر الطالب.
        يمكن استبدال الإزاحات بإحداثيات القاعات الفعلية.
     */
 
@@ -900,10 +908,6 @@ function normalizeModel(modelEntity) {
         return;
     }
 
-    /*
-       أولًا: حساب الأبعاد الأصلية للمجسم.
-    */
-
     object.updateMatrixWorld(true);
 
     const originalBox = new THREE.Box3().setFromObject(object);
@@ -922,11 +926,6 @@ function normalizeModel(modelEntity) {
         return;
     }
 
-    /*
-       ثانيًا: ضبط الحجم العام.
-       الحد الأقصى للبعد = 2.5 وحدة.
-    */
-
     const targetSize = 2.5;
     const factor = targetSize / maxDimension;
 
@@ -938,19 +937,7 @@ function normalizeModel(modelEntity) {
 
     modelEntity.object3D.updateMatrixWorld(true);
 
-    /*
-       ثالثًا: حساب حدود المجسم بعد تغيير حجمه.
-    */
-
     const scaledBox = new THREE.Box3().setFromObject(object);
-
-    /*
-       رابعًا: تحويل حدود المجسم إلى الإحداثيات المحلية
-       الخاصة بعنصر modelEntity.
-
-       هذا مهم لأن المجسم موجود داخل wrapper جغرافي.
-       نريد تصحيح موضعه الداخلي دون تغيير إحداثيات GPS.
-    */
 
     const inverseMatrix = new THREE.Matrix4()
         .copy(modelEntity.object3D.matrixWorld)
@@ -974,19 +961,8 @@ function normalizeModel(modelEntity) {
         localBox.expandByPoint(point);
     });
 
-    /*
-       خامسًا: حساب مركز المجسم وأدنى نقطة فيه.
-    */
-
     const center = new THREE.Vector3();
     localBox.getCenter(center);
-
-    /*
-       سادسًا: تعديل موضع المجسم الداخلي:
-       - توسيط أفقي على X.
-       - توسيط أفقي على Z.
-       - رفعه حتى تصبح قاعدته عند مستوى الصفر.
-    */
 
     modelEntity.object3D.position.x -= center.x;
     modelEntity.object3D.position.z -= center.z;
@@ -994,21 +970,12 @@ function normalizeModel(modelEntity) {
 
     modelEntity.object3D.updateMatrixWorld(true);
 
-    /*
-       حفظ الحجم الأساسي بعد الضبط،
-       حتى تعمل أزرار التكبير والتصغير وإعادة الضبط.
-    */
-
     modelEntity.dataset.baseScale = String(factor);
-
     modelEntity.dataset.normalized = "true";
 
     console.log("تم ضبط قاعدة المجسم وتوسيطه:", {
-        name: models[
-            Number(modelEntity.getAttribute("data-model-index"))
-        ].name,
-        originalSize: originalSize,
         baseScale: factor,
+        originalSize: originalSize,
         localBounds: localBox
     });
 }
@@ -1238,8 +1205,6 @@ gestureLayer.addEventListener("pointermove", function(event) {
         y: event.clientY
     });
 
-    /* السحب بإصبع واحد */
-
     if (activePointers.size === 1) {
 
         const dx = event.clientX - previous.x;
@@ -1262,8 +1227,6 @@ gestureLayer.addEventListener("pointermove", function(event) {
             }
         }
     }
-
-    /* التكبير بإصبعين */
 
     if (activePointers.size === 2) {
 

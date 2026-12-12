@@ -17,10 +17,12 @@
     -webkit-tap-highlight-color: transparent;
 }
 
-body {
+html, body {
+    width: 100%;
+    height: 100%;
     margin: 0;
     font-family: Tahoma, Arial, sans-serif;
-    background: #101827;
+    background: #000;
     color: white;
     overflow: hidden;
 }
@@ -97,12 +99,64 @@ button:disabled {
 
 /* واجهة الواقع المعزز */
 
+/*
+  جعل خلفية التطبيق شفافة حتى لا تحجب
+  فيديو الكاميرا الذي يضيفه AR.js إلى الصفحة.
+*/
+
 #app {
     display: none;
     position: fixed;
     inset: 0;
-    background: #000;
+    z-index: 1;
+    background: transparent;
 }
+
+/*
+  فيديو الكاميرا:
+  AR.js ينشئ عنصر فيديو عند تهيئة مصدر webcam.
+*/
+
+#arjs-video {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    object-fit: cover !important;
+    z-index: 0 !important;
+    display: block !important;
+    background: transparent !important;
+}
+
+/* طبقة مشهد الواقع المعزز فوق فيديو الكاميرا */
+
+#arScene {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: transparent;
+}
+
+a-scene {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    background: transparent !important;
+}
+
+a-scene canvas {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    background: transparent !important;
+    z-index: 1 !important;
+}
+
+/* شريط الحالة */
 
 #topBar {
     position: absolute;
@@ -131,16 +185,7 @@ button:disabled {
     color: #a9d6ff;
 }
 
-#arScene {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-}
-
-a-scene {
-    width: 100%;
-    height: 100%;
-}
+/* طبقة التفاعل باللمس */
 
 #gestureLayer {
     position: absolute;
@@ -149,6 +194,8 @@ a-scene {
     touch-action: none;
     background: transparent;
 }
+
+/* رسالة التحميل */
 
 #loadingMessage {
     position: absolute;
@@ -404,7 +451,7 @@ a-scene {
     <div id="topBar">
         <h3>الواقع المعزز - استكشاف المجسمات</h3>
         <div id="gpsStatus">حالة GPS: في انتظار بدء الاختبار</div>
-        <div id="cameraStatus">الكاميرا: يتم تهيئتها...</div>
+        <div id="cameraStatus">الكاميرا: في انتظار التشغيل...</div>
     </div>
 
     <div id="arScene"></div>
@@ -589,11 +636,269 @@ let lastPinchDistance = 0;
 let pointerStartPosition = null;
 let pointerMoved = false;
 
+let cameraStarted = false;
+let cameraStarting = false;
+
 const gpsStatus = document.getElementById("gpsStatus");
 const cameraStatus = document.getElementById("cameraStatus");
 const loadingMessage = document.getElementById("loadingMessage");
 const retryGPS = document.getElementById("retryGPS");
 const activityButton = document.getElementById("activityButton");
+
+/* ==========================================
+   تحديث حالة الكاميرا
+========================================== */
+
+function setCameraMessage(message, color) {
+    cameraStatus.textContent = "الكاميرا: " + message;
+    cameraStatus.style.color = color || "#ffffff";
+}
+
+/* ==========================================
+   معالجة أخطاء الكاميرا
+========================================== */
+
+function cameraErrorMessage(error) {
+
+    console.error("Camera error:", error);
+
+    let message = "تعذر تشغيل الكاميرا.";
+
+    if (error && error.name === "NotAllowedError") {
+        message = "تم رفض إذن الكاميرا. راجع إعدادات Chrome.";
+    }
+    else if (error && error.name === "NotFoundError") {
+        message = "لم يتم العثور على كاميرا متاحة في الجهاز.";
+    }
+    else if (error && error.name === "NotReadableError") {
+        message = "الكاميرا مشغولة أو يتعذر الوصول إليها. أغلق التطبيقات التي تستخدمها.";
+    }
+    else if (error && error.name === "OverconstrainedError") {
+        message = "إعدادات الكاميرا المطلوبة غير مدعومة.";
+    }
+    else if (error && error.name === "SecurityError") {
+        message = "المتصفح منع الوصول إلى الكاميرا لأسباب أمنية.";
+    }
+    else if (error && error.name === "TypeError") {
+        message = "تعذر الوصول إلى الكاميرا. تحقق من رابط HTTPS ودعم المتصفح.";
+    }
+    else if (error && error.message) {
+        message = error.message;
+    }
+
+    setCameraMessage(message, "#ff9b9b");
+
+    document.getElementById("feedback").textContent = message;
+
+    document.getElementById("startMessage").textContent = message;
+
+    return message;
+}
+
+/* ==========================================
+   فحص بث الكاميرا الذي ينشئه AR.js
+========================================== */
+
+function monitorARCamera() {
+
+    let attempts = 0;
+
+    const checkTimer = setInterval(function() {
+
+        attempts++;
+
+        const video = document.getElementById("arjs-video");
+
+        if (video) {
+
+            video.style.position = "fixed";
+            video.style.top = "0";
+            video.style.left = "0";
+            video.style.width = "100vw";
+            video.style.height = "100vh";
+            video.style.objectFit = "cover";
+            video.style.zIndex = "0";
+            video.style.display = "block";
+
+            if (video.readyState >= 2 && video.videoWidth > 0) {
+
+                setCameraMessage(
+                    "تعمل وتعرض صورة المكان المحيط.",
+                    "#8ff0ad"
+                );
+
+                console.log("AR.js video is ready:", {
+                    width: video.videoWidth,
+                    height: video.videoHeight,
+                    readyState: video.readyState
+                });
+
+                clearInterval(checkTimer);
+                return;
+            }
+        }
+
+        if (attempts >= 20) {
+
+            clearInterval(checkTimer);
+
+            if (!video) {
+                setCameraMessage(
+                    "لم ينشئ AR.js عنصر فيديو للكاميرا. راجع أخطاء التهيئة.",
+                    "#ff9b9b"
+                );
+            }
+            else {
+                setCameraMessage(
+                    "تم إنشاء الفيديو لكن لم يصل بث الكاميرا بعد.",
+                    "#ffcc77"
+                );
+            }
+
+            console.warn("AR.js camera video diagnostic:", video);
+        }
+
+    }, 500);
+}
+
+/* ==========================================
+   بدء الكاميرا واختبارها قبل AR.js
+========================================== */
+
+async function startCameraAndAR() {
+
+    if (cameraStarting || cameraStarted) return;
+
+    cameraStarting = true;
+
+    const startButton = document.getElementById("startButton");
+    const startMessage = document.getElementById("startMessage");
+
+    startButton.disabled = true;
+
+    startMessage.textContent = "جارٍ التحقق من إمكانية تشغيل الكاميرا...";
+
+    setCameraMessage("جارٍ اختبار الوصول إلى الكاميرا...", "#f4c95d");
+
+    /*
+      يجب أن يكون الموقع آمنًا HTTPS
+      حتى يسمح المتصفح باستخدام الكاميرا.
+    */
+
+    if (!window.isSecureContext) {
+
+        cameraStarting = false;
+        startButton.disabled = false;
+
+        setCameraMessage(
+            "يجب فتح البيئة من رابط HTTPS آمن.",
+            "#ff9b9b"
+        );
+
+        startMessage.textContent =
+            "رابط الصفحة غير آمن. افتح الصفحة باستخدام HTTPS.";
+
+        return;
+    }
+
+    if (!navigator.mediaDevices ||
+        !navigator.mediaDevices.getUserMedia) {
+
+        cameraStarting = false;
+        startButton.disabled = false;
+
+        setCameraMessage(
+            "المتصفح لا يدعم واجهة تشغيل الكاميرا.",
+            "#ff9b9b"
+        );
+
+        startMessage.textContent =
+            "استخدم متصفح Chrome حديثًا وافتح الصفحة عبر HTTPS.";
+
+        return;
+    }
+
+    let testStream = null;
+
+    try {
+
+        /*
+          اختبار مباشر للكاميرا من خلال تفاعل المستخدم.
+          نطلب الكاميرا الخلفية بصورة مفضلة.
+        */
+
+        testStream = await navigator.mediaDevices.getUserMedia({
+
+            video: {
+                facingMode: {
+                    ideal: "environment"
+                }
+            },
+
+            audio: false
+
+        });
+
+        console.log("Camera test successful.");
+
+        /*
+          إيقاف البث التجريبي حتى لا يتعارض
+          مع البث الذي ستشغله مكتبة AR.js.
+        */
+
+        testStream.getTracks().forEach(function(track) {
+            track.stop();
+        });
+
+        testStream = null;
+
+        setCameraMessage(
+            "تم السماح بالوصول إلى الكاميرا. جارٍ تشغيل AR.js...",
+            "#8ff0ad"
+        );
+
+        startMessage.textContent =
+            "تم التحقق من الكاميرا. جارٍ تشغيل بيئة الواقع المعزز.";
+
+        document.getElementById("startScreen").style.display = "none";
+        document.getElementById("app").style.display = "block";
+
+        /*
+          مهلة قصيرة بعد إيقاف البث التجريبي
+          لإتاحة تحرير الكاميرا قبل أن يطلبها AR.js.
+        */
+
+        await new Promise(function(resolve) {
+            setTimeout(resolve, 500);
+        });
+
+        createScene();
+
+        cameraStarted = true;
+
+        monitorARCamera();
+
+        startGPS();
+
+        cameraStarting = false;
+
+    } catch (error) {
+
+        if (testStream) {
+            testStream.getTracks().forEach(function(track) {
+                track.stop();
+            });
+        }
+
+        cameraStarting = false;
+        startButton.disabled = false;
+
+        cameraErrorMessage(error);
+
+        startMessage.textContent =
+            "فشل اختبار الكاميرا. " + cameraErrorMessage(error);
+    }
+}
 
 /* ==========================================
    رسائل GPS
@@ -619,7 +924,9 @@ function gpsError(error) {
     }
 
     setGPSMessage(message, "#ff9b9b");
+
     loadingMessage.textContent = message;
+
     retryGPS.style.display = "block";
 }
 
@@ -637,7 +944,9 @@ function startGPS() {
         );
 
         loadingMessage.textContent = "المتصفح لا يدعم GPS.";
+
         retryGPS.style.display = "block";
+
         return;
     }
 
@@ -717,7 +1026,7 @@ function createScene() {
             id="mainScene"
             embedded
             vr-mode-ui="enabled: false"
-            renderer="logarithmicDepthBuffer: true; antialias: true"
+            renderer="logarithmicDepthBuffer: true; antialias: true; alpha: true"
             arjs="sourceType: webcam; videoTexture: true; debugUIEnabled: false;">
 
             <a-camera
@@ -732,19 +1041,71 @@ function createScene() {
     scene = document.getElementById("mainScene");
     camera = document.getElementById("arCamera");
 
+    /*
+      مراقبة تهيئة المشهد.
+    */
+
     scene.addEventListener("loaded", function() {
-        cameraStatus.textContent = "الكاميرا: تم تهيئة المشهد";
-        cameraStatus.style.color = "#8ff0ad";
+
+        console.log("A-Frame scene loaded.");
+
+        setCameraMessage(
+            "تم تحميل مشهد الواقع المعزز، في انتظار بث الكاميرا.",
+            "#a9d6ff"
+        );
     });
+
+    /*
+      مراقبة نجاح تشغيل الكاميرا.
+    */
 
     scene.addEventListener("camera-init", function() {
-        cameraStatus.textContent = "الكاميرا: تعمل";
-        cameraStatus.style.color = "#8ff0ad";
+
+        console.log("AR.js camera initialized on scene.");
+
+        setCameraMessage(
+            "تم تشغيل الكاميرا بنجاح.",
+            "#8ff0ad"
+        );
     });
 
-    scene.addEventListener("camera-error", function() {
-        cameraStatus.textContent = "الكاميرا: حدث خطأ في التشغيل";
-        cameraStatus.style.color = "#ff9b9b";
+    /*
+      مراقبة أخطاء الكاميرا.
+    */
+
+    scene.addEventListener("camera-error", function(event) {
+
+        console.error("AR.js camera error on scene:", event);
+
+        setCameraMessage(
+            "حدث خطأ أثناء تشغيل كاميرا AR.js. راجع وحدة التحكم.",
+            "#ff9b9b"
+        );
+    });
+
+    /*
+      بعض إصدارات AR.js قد ترسل أحداث الكاميرا
+      على window بدلًا من عنصر المشهد.
+    */
+
+    window.addEventListener("camera-init", function() {
+
+        console.log("AR.js camera initialized on window.");
+
+        setCameraMessage(
+            "الكاميرا تعمل.",
+            "#8ff0ad"
+        );
+    });
+
+    window.addEventListener("camera-error", function(event) {
+
+        console.error("AR.js camera error on window:", event);
+
+        setCameraMessage(
+            "فشل تشغيل الكاميرا داخل AR.js.",
+            "#ff9b9b"
+        );
     });
 
     scene.addEventListener(
@@ -763,19 +1124,7 @@ function createARModels() {
 
     if (!scene || !gpsBase) return;
 
-    /*
-      منع إنشاء قاعة مكررة عند تحديث GPS.
-    */
-
     if (document.getElementById("museumAnchor")) return;
-
-    /*
-      إنشاء مرساة واحدة فقط مرتبطة بالموقع الجغرافي.
-
-      جميع المجسمات ستكون أبناء لهذه المرساة.
-      مواضع المجسمات ستكون محلية داخل القاعة
-      وليست إحداثيات GPS مستقلة.
-    */
 
     const museumAnchor = document.createElement("a-entity");
 
@@ -794,10 +1143,8 @@ function createARModels() {
 
       x سالب = يسار القاعة.
       x موجب = يمين القاعة.
-      z سالب = أمام اتجاه النظر المحلي.
-      z موجب = خلف اتجاه النظر المحلي.
-
-      يمكن تعديل المسافات لاحقًا حسب أبعاد القاعة.
+      z سالب = الجهة الخلفية من الإطار المحلي.
+      z موجب = الجهة الأمامية من الإطار المحلي.
 
       ترتيب المجسمات:
       0 أمنحتب الثاني
@@ -808,13 +1155,10 @@ function createARModels() {
 
     const roomPlacements = [
 
-        { x: -4, y: 0, z: 0 },  // أمنحتب الثاني: الجانب الأيسر
-
-        { x: 0, y: 0, z: -4 },  // الأهرامات: الجانب الخلفي
-
-        { x: 4, y: 0, z: 0 },   // كليوباترا: الجانب الأيمن
-
-        { x: 0, y: 0, z: 4 }    // العمود المصري: الجانب الأمامي
+        { x: -4, y: 0, z: 0 },
+        { x: 0, y: 0, z: -4 },
+        { x: 4, y: 0, z: 0 },
+        { x: 0, y: 0, z: 4 }
 
     ];
 
@@ -827,11 +1171,6 @@ function createARModels() {
         modelEntity.setAttribute("id", "model" + index);
         modelEntity.setAttribute("class", "ar-model");
         modelEntity.setAttribute("data-model-index", index);
-
-        /*
-          موضع محلي بالنسبة إلى مرساة القاعة.
-          لا يوجد GPS مستقل لهذا المجسم.
-        */
 
         modelEntity.setAttribute(
             "position",
@@ -872,10 +1211,6 @@ function createARModels() {
 
         museumAnchor.appendChild(modelEntity);
     });
-
-    /*
-      إضافة القاعة إلى مشهد الواقع المعزز مرة واحدة.
-    */
 
     scene.appendChild(museumAnchor);
 
@@ -953,8 +1288,8 @@ function normalizeModel(modelEntity) {
     localBox.getCenter(center);
 
     /*
-      تعديل موضع المجسم نفسه دون تغيير موضعه
-      المحلي داخل القاعة.
+      ضبط مركز المجسم وقاعدته مع الاحتفاظ
+      بموقعه المحلي داخل القاعة.
     */
 
     modelEntity.object3D.position.x -= center.x;
@@ -980,11 +1315,6 @@ function normalizeModel(modelEntity) {
 function selectModel(index) {
 
     if (index < 0 || index >= models.length) return;
-
-    /*
-      أصبح كل مجسم موجودًا مباشرة داخل museumAnchor.
-      لذلك نصل إليه من خلال id الخاص به.
-    */
 
     const modelEntity = document.getElementById("model" + index);
 
@@ -1502,14 +1832,7 @@ document.querySelectorAll(".model-choice").forEach(function(button) {
 
 document.getElementById("startButton").addEventListener(
     "click",
-    function() {
-
-        document.getElementById("startScreen").style.display = "none";
-        document.getElementById("app").style.display = "block";
-
-        createScene();
-        startGPS();
-    }
+    startCameraAndAR
 );
 
 /* ==========================================
@@ -1555,6 +1878,23 @@ window.addEventListener("offline", function() {
     document.getElementById("feedback").textContent =
         "لا يوجد اتصال بالإنترنت. قد يتعذر تحميل ملفات GLB.";
 });
+
+/* ==========================================
+   تسجيل معلومات تشخيصية
+========================================== */
+
+console.log("Secure context:", window.isSecureContext);
+
+console.log(
+    "Camera API available:",
+    !!(navigator.mediaDevices &&
+       navigator.mediaDevices.getUserMedia)
+);
+
+console.log(
+    "Geolocation available:",
+    !!navigator.geolocation
+);
 
 </script>
 

@@ -493,25 +493,19 @@ const models = [
 
     {
         name: "أمنحتب الثاني",
-
         url: "https://raw.githubusercontent.com/doahmed123/my-project1/main/amenhotep_ii.glb",
-
         description:
             "مجسم ثلاثي الأبعاد للملك أمنحتب الثاني، يتيح استكشاف الهيئة العامة للمجسم وملاحظة تفاصيله وخصائصه الشكلية من اتجاهات مشاهدة مختلفة.",
-
         activity: {
             question:
                 "عند استكشاف مجسم أمنحتب الثاني ثلاثي الأبعاد، ما الإجراء الذي يساعدك على تكوين تصور بصري أكثر شمولًا عن شكله؟",
-
             options: [
                 "تدوير المجسم وملاحظة تفاصيله من اتجاهات متعددة",
                 "الاكتفاء بقراءة اسم المجسم",
                 "مشاهدة المجسم من زاوية واحدة فقط",
                 "تجاهل الأجزاء والتفاصيل البصرية"
             ],
-
             correct: 0,
-
             explanation:
                 "إجابة صحيحة. تدوير المجسم ومشاهدته من اتجاهات متعددة يساعد على إدراك خصائصه الشكلية وتفاصيله، وتكوين تصور بصري أكثر شمولًا عن المجسم ثلاثي الأبعاد."
         }
@@ -519,25 +513,19 @@ const models = [
 
     {
         name: "مجمع أهرامات الجيزة",
-
         url: "https://raw.githubusercontent.com/doahmed123/my-project1/main/giza_pyramid_complex_from_civilization_vi.glb",
-
         description:
             "مجسم لمجمع أهرامات الجيزة، يتيح استكشاف التكوين المكاني للمجمع والعلاقات المكانية بين عناصره من اتجاهات مشاهدة مختلفة.",
-
         activity: {
             question:
                 "عند مشاهدة مجمع أهرامات الجيزة، ما المهارة التي تساعدك على فهم مواضع الأهرامات بالنسبة إلى بعضها؟",
-
             options: [
                 "إدراك العلاقات المكانية وتحديد المواقع النسبية",
                 "حفظ أسماء الأهرامات دون ملاحظة مواقعها",
                 "تغيير مستوى صوت الهاتف",
                 "التركيز على لون خلفية الكاميرا"
             ],
-
             correct: 0,
-
             explanation:
                 "إجابة صحيحة. إدراك المواقع النسبية والعلاقات المكانية يساعد على فهم تنظيم عناصر المجمع ومواقعها بالنسبة إلى بعضها."
         }
@@ -545,25 +533,19 @@ const models = [
 
     {
         name: "كليوباترا",
-
         url: "https://raw.githubusercontent.com/doahmed123/my-project1/main/cleopatra_-_egyptian_queen.glb",
-
         description:
             "مجسم ثلاثي الأبعاد لكليوباترا، يتيح ملاحظة الخصائص الشكلية والتفاصيل من زوايا واتجاهات مشاهدة مختلفة.",
-
         activity: {
             question:
                 "ما الإجراء الأفضل لملاحظة تفاصيل مجسم كليوباترا من جوانبه المختلفة؟",
-
             options: [
                 "تدوير المجسم ومشاهدته من اتجاهات متعددة",
                 "إغلاق الكاميرا",
                 "تصغير شاشة الهاتف",
                 "الاكتفاء بقراءة اسم المجسم"
             ],
-
             correct: 0,
-
             explanation:
                 "إجابة صحيحة. تدوير المجسم ومشاهدته من اتجاهات متعددة يساعد على إدراك خصائصه الشكلية وتكوين تصور بصري أكثر شمولًا عنه."
         }
@@ -571,25 +553,19 @@ const models = [
 
     {
         name: "العمود المصري المزخرف",
-
         url: "https://raw.githubusercontent.com/doahmed123/my-project1/main/egyptian_column_with_painting.glb",
-
         description:
             "مجسم لعمود مصري مزخرف، يتيح استكشاف الشكل العام للعمود وتفاصيله وعناصره البصرية من زوايا مختلفة.",
-
         activity: {
             question:
                 "عند استكشاف العمود المصري المزخرف، ما الإجراء الذي يساعدك على ملاحظة تفاصيله المحيطة به؟",
-
             options: [
                 "تدوير المجسم وملاحظة تفاصيله من جوانب متعددة",
                 "النظر إلى واجهة واحدة فقط",
                 "تجاهل الأجزاء والتفاصيل",
                 "الاعتماد على اسم المجسم دون مشاهدته"
             ],
-
             correct: 0,
-
             explanation:
                 "إجابة صحيحة. مشاهدة العمود من جوانب متعددة تساعد على إدراك التفاصيل والعلاقات بين أجزائه، وتنمية مهارة التصور البصري للمجسم ثلاثي الأبعاد."
         }
@@ -620,39 +596,10 @@ const retryGPS = document.getElementById("retryGPS");
 const activityButton = document.getElementById("activityButton");
 
 /* ==========================================
-   حساب الإحداثيات حول الموقع الأساسي
-========================================== */
-
-function offsetCoordinates(
-    latitude,
-    longitude,
-    northMeters,
-    eastMeters
-) {
-
-    const earthRadius = 6378137;
-
-    const newLatitude =
-        latitude + (northMeters / earthRadius) * (180 / Math.PI);
-
-    const newLongitude =
-        longitude +
-        (eastMeters /
-        (earthRadius * Math.cos(latitude * Math.PI / 180))) *
-        (180 / Math.PI);
-
-    return {
-        latitude: newLatitude,
-        longitude: newLongitude
-    };
-}
-
-/* ==========================================
    رسائل GPS
 ========================================== */
 
 function setGPSMessage(message, color) {
-
     gpsStatus.textContent = "حالة GPS: " + message;
     gpsStatus.style.color = color || "#ffffff";
 }
@@ -672,7 +619,6 @@ function gpsError(error) {
     }
 
     setGPSMessage(message, "#ff9b9b");
-
     loadingMessage.textContent = message;
     retryGPS.style.display = "block";
 }
@@ -723,6 +669,11 @@ function startGPS() {
                 "#8ff0ad"
             );
 
+            /*
+              نأخذ أول قراءة GPS فقط لتحديد مرساة القاعة.
+              لا ننشئ GPS مستقلًا لكل مجسم.
+            */
+
             if (!firstGPSFix) {
 
                 firstGPSFix = true;
@@ -737,7 +688,7 @@ function startGPS() {
                 loadingMessage.classList.add("hidden");
 
                 document.getElementById("feedback").textContent =
-                    "تم تحديد الموقع وإنشاء المجسمات. اختر مجسمًا لبدء الاستكشاف.";
+                    "تم تحديد الموقع وإنشاء القاعة الافتراضية. اختر مجسمًا لبدء الاستكشاف.";
             }
         },
 
@@ -805,87 +756,109 @@ function createScene() {
 }
 
 /* ==========================================
-   إنشاء المجسمات بعد نجاح GPS
+   إنشاء القاعة الافتراضية بمرساة GPS واحدة
 ========================================== */
 
 function createARModels() {
 
     if (!scene || !gpsBase) return;
 
-    if (document.querySelector("#model0")) return;
-
     /*
-       التوزيع المكاني الجديد:
-
-       الأهرامات: 8 أمتار شمالًا و12 مترًا غربًا.
-       أمنحتب الثاني: 8 أمتار شمالًا عند المنتصف.
-       العمود المصري: 8 أمتار شمالًا و12 مترًا شرقًا.
-       كليوباترا: 20 مترًا شمالًا عند موضع منفصل.
-
-       ترتيب models:
-       0 = أمنحتب الثاني
-       1 = الأهرامات
-       2 = كليوباترا
-       3 = العمود المصري
-
-       عند النظر شمالًا:
-       الغرب يظهر يسارًا، والشرق يظهر يمينًا.
-
-       هذه إزاحات تجريبية حول موقع الهاتف وليست
-       إحداثيات القاعات الحقيقية داخل المتحف.
+      منع إنشاء قاعة مكررة عند تحديث GPS.
     */
 
-    const placements = [
-        { north: 8, east: 0 },    // 0: أمنحتب الثاني - المنتصف
-        { north: 8, east: -12 },  // 1: الأهرامات - اليسار
-        { north: 20, east: 0 },   // 2: كليوباترا - موضع منفصل
-        { north: 8, east: 12 }    // 3: العمود المصري - اليمين
+    if (document.getElementById("museumAnchor")) return;
+
+    /*
+      إنشاء مرساة واحدة فقط مرتبطة بالموقع الجغرافي.
+
+      جميع المجسمات ستكون أبناء لهذه المرساة.
+      مواضع المجسمات ستكون محلية داخل القاعة
+      وليست إحداثيات GPS مستقلة.
+    */
+
+    const museumAnchor = document.createElement("a-entity");
+
+    museumAnchor.setAttribute("id", "museumAnchor");
+
+    museumAnchor.setAttribute(
+        "gps-new-entity-place",
+        {
+            latitude: gpsBase.latitude,
+            longitude: gpsBase.longitude
+        }
+    );
+
+    /*
+      توزيع المجسمات داخل القاعة:
+
+      x سالب = يسار القاعة.
+      x موجب = يمين القاعة.
+      z سالب = أمام اتجاه النظر المحلي.
+      z موجب = خلف اتجاه النظر المحلي.
+
+      يمكن تعديل المسافات لاحقًا حسب أبعاد القاعة.
+
+      ترتيب المجسمات:
+      0 أمنحتب الثاني
+      1 مجمع الأهرامات
+      2 كليوباترا
+      3 العمود المصري
+    */
+
+    const roomPlacements = [
+
+        { x: -4, y: 0, z: 0 },  // أمنحتب الثاني: الجانب الأيسر
+
+        { x: 0, y: 0, z: -4 },  // الأهرامات: الجانب الخلفي
+
+        { x: 4, y: 0, z: 0 },   // كليوباترا: الجانب الأيمن
+
+        { x: 0, y: 0, z: 4 }    // العمود المصري: الجانب الأمامي
+
     ];
 
     models.forEach(function(model, index) {
 
-        const location = offsetCoordinates(
-            gpsBase.latitude,
-            gpsBase.longitude,
-            placements[index].north,
-            placements[index].east
-        );
-
-        const wrapper = document.createElement("a-entity");
-
-        wrapper.setAttribute("id", "model" + index);
-        wrapper.setAttribute("data-model-index", index);
-
-        wrapper.setAttribute(
-            "gps-new-entity-place",
-            {
-                latitude: location.latitude,
-                longitude: location.longitude
-            }
-        );
-
-        wrapper.setAttribute("rotation", "0 0 0");
-        wrapper.setAttribute("scale", "1 1 1");
+        const placement = roomPlacements[index];
 
         const modelEntity = document.createElement("a-entity");
 
+        modelEntity.setAttribute("id", "model" + index);
         modelEntity.setAttribute("class", "ar-model");
         modelEntity.setAttribute("data-model-index", index);
-        modelEntity.setAttribute("gltf-model", model.url);
+
+        /*
+          موضع محلي بالنسبة إلى مرساة القاعة.
+          لا يوجد GPS مستقل لهذا المجسم.
+        */
+
+        modelEntity.setAttribute(
+            "position",
+            placement.x + " " +
+            placement.y + " " +
+            placement.z
+        );
+
+        modelEntity.setAttribute("rotation", "0 0 0");
         modelEntity.setAttribute("scale", "1 1 1");
+
+        modelEntity.setAttribute("gltf-model", model.url);
 
         modelEntity.addEventListener("model-loaded", function() {
 
             normalizeModel(modelEntity);
 
             console.log(
-                "تم تحميل وضبط المجسم:",
+                "تم تحميل المجسم داخل القاعة:",
                 model.name,
-                modelEntity.dataset.baseScale
+                "الموضع:",
+                placement
             );
 
             document.getElementById("feedback").textContent =
-                "تم تحميل وضبط " + model.name + " بنجاح.";
+                "تم تحميل " + model.name +
+                " في موضعه داخل القاعة الافتراضية.";
         });
 
         modelEntity.addEventListener("model-error", function(event) {
@@ -897,12 +870,17 @@ function createARModels() {
                 ". تحقق من رابط ملف GLB والاتصال بالإنترنت.";
         });
 
-        wrapper.appendChild(modelEntity);
-        scene.appendChild(wrapper);
+        museumAnchor.appendChild(modelEntity);
     });
 
-    console.log("تم إنشاء المجسمات الأربعة حول:", gpsBase);
-    console.log("توزيع المجسمات:", placements);
+    /*
+      إضافة القاعة إلى مشهد الواقع المعزز مرة واحدة.
+    */
+
+    scene.appendChild(museumAnchor);
+
+    console.log("تم إنشاء مرساة القاعة:", gpsBase);
+    console.log("توزيع المجسمات داخل القاعة:", roomPlacements);
 }
 
 /* ==========================================
@@ -974,6 +952,11 @@ function normalizeModel(modelEntity) {
     const center = new THREE.Vector3();
     localBox.getCenter(center);
 
+    /*
+      تعديل موضع المجسم نفسه دون تغيير موضعه
+      المحلي داخل القاعة.
+    */
+
     modelEntity.object3D.position.x -= center.x;
     modelEntity.object3D.position.z -= center.z;
     modelEntity.object3D.position.y -= localBox.min.y;
@@ -983,7 +966,7 @@ function normalizeModel(modelEntity) {
     modelEntity.dataset.baseScale = String(factor);
     modelEntity.dataset.normalized = "true";
 
-    console.log("تم ضبط قاعدة المجسم وتوسيطه:", {
+    console.log("تم ضبط المجسم:", {
         baseScale: factor,
         originalSize: originalSize,
         localBounds: localBox
@@ -998,12 +981,17 @@ function selectModel(index) {
 
     if (index < 0 || index >= models.length) return;
 
-    const wrapper = document.getElementById("model" + index);
+    /*
+      أصبح كل مجسم موجودًا مباشرة داخل museumAnchor.
+      لذلك نصل إليه من خلال id الخاص به.
+    */
 
-    if (!wrapper) {
+    const modelEntity = document.getElementById("model" + index);
+
+    if (!modelEntity) {
 
         document.getElementById("feedback").textContent =
-            "المجسم لم يتم إنشاؤه بعد. انتظر تحديد الموقع.";
+            "القاعة لم يتم إنشاؤها بعد. انتظر تحديد الموقع.";
 
         return;
     }
@@ -1032,18 +1020,14 @@ function selectModel(index) {
 }
 
 /* ==========================================
-   الوصول إلى المجسم الداخلي المختار
+   الوصول إلى المجسم المختار
 ========================================== */
 
 function getSelectedModel() {
 
     if (selectedIndex < 0) return null;
 
-    const wrapper = document.getElementById("model" + selectedIndex);
-
-    if (!wrapper) return null;
-
-    return wrapper.querySelector(".ar-model");
+    return document.getElementById("model" + selectedIndex);
 }
 
 /* ==========================================
@@ -1420,7 +1404,6 @@ function checkAnswer(answerIndex) {
 ========================================== */
 
 function closeActivity() {
-
     document.getElementById("activityModal").style.display = "none";
 }
 

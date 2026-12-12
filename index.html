@@ -40,8 +40,6 @@ button:disabled {
     cursor: not-allowed;
 }
 
-/* الصفحة الأولى */
-
 #startScreen {
     position: fixed;
     inset: 0;
@@ -94,8 +92,6 @@ button:disabled {
     margin-top: 12px;
     padding: 14px;
 }
-
-/* واجهة الواقع المعزز */
 
 #app {
     display: none;
@@ -167,8 +163,6 @@ a-scene {
 .hidden {
     display: none !important;
 }
-
-/* لوحة التحكم */
 
 #bottomPanel {
     position: absolute;
@@ -256,8 +250,6 @@ a-scene {
     width: 100%;
     display: none;
 }
-
-/* نافذة النشاط التعليمي */
 
 #activityModal {
     display: none;
@@ -356,7 +348,7 @@ a-scene {
 
 <body>
 
-<!-- الصفحة الأولى: التعليمات -->
+<!-- الصفحة الأولى -->
 
 <div id="startScreen">
     <div class="start-card">
@@ -815,17 +807,19 @@ function createARModels() {
     if (document.querySelector("#model0")) return;
 
     /*
-       توزيع مؤقت حول الموقع الأساسي:
-       الأول: نقطة البداية.
-       الثاني: 12 متر شرقًا.
-       الثالث: 12 متر شمالًا.
-       الرابع: 12 متر غربًا.
+       توزيع المجسمات حول الموقع الأساسي.
 
-       يمكن استبدال هذه القيم بإحداثيات القاعات الفعلية.
+       الأصول المصرية: 8 أمتار شمال نقطة GPS.
+       مجمع الأهرامات: 12 مترًا شرق نقطة GPS.
+       كليوباترا: 12 مترًا شمال نقطة GPS.
+       العمود المصري: 12 مترًا غرب نقطة GPS.
+
+       الشمال والشرق اتجاهان جغرافيان، وليسا اتجاه نظر الطالب.
+       يمكن استبدال الإزاحات بإحداثيات القاعات الفعلية.
     */
 
     const placements = [
-        { north: 0, east: 0 },
+        { north: 8, east: 0 },
         { north: 0, east: 12 },
         { north: 12, east: 0 },
         { north: 0, east: -12 }
@@ -861,17 +855,20 @@ function createARModels() {
         modelEntity.setAttribute("class", "ar-model");
         modelEntity.setAttribute("data-model-index", index);
         modelEntity.setAttribute("gltf-model", model.url);
-
         modelEntity.setAttribute("scale", "1 1 1");
 
         modelEntity.addEventListener("model-loaded", function() {
 
-            console.log("تم تحميل المجسم:", model.name);
-
             normalizeModel(modelEntity);
 
+            console.log(
+                "تم تحميل وضبط المجسم:",
+                model.name,
+                modelEntity.dataset.baseScale
+            );
+
             document.getElementById("feedback").textContent =
-                "تم تحميل " + model.name + " بنجاح.";
+                "تم تحميل وضبط " + model.name + " بنجاح.";
         });
 
         modelEntity.addEventListener("model-error", function(event) {
@@ -891,23 +888,44 @@ function createARModels() {
 }
 
 /* ==========================================
-   ضبط حجم المجسم وحفظ حجمه الأصلي
+   ضبط حجم المجسم وتوسيطه وضبط قاعدته
 ========================================== */
 
 function normalizeModel(modelEntity) {
 
     const object = modelEntity.getObject3D("mesh");
 
-    if (!object) return;
+    if (!object) {
+        console.warn("لم يتم العثور على بيانات المجسم.");
+        return;
+    }
 
-    const box = new THREE.Box3().setFromObject(object);
-    const size = new THREE.Vector3();
+    /*
+       أولًا: حساب الأبعاد الأصلية للمجسم.
+    */
 
-    box.getSize(size);
+    object.updateMatrixWorld(true);
 
-    const maxDimension = Math.max(size.x, size.y, size.z);
+    const originalBox = new THREE.Box3().setFromObject(object);
+    const originalSize = new THREE.Vector3();
 
-    if (!maxDimension || !isFinite(maxDimension)) return;
+    originalBox.getSize(originalSize);
+
+    const maxDimension = Math.max(
+        originalSize.x,
+        originalSize.y,
+        originalSize.z
+    );
+
+    if (!maxDimension || !isFinite(maxDimension)) {
+        console.warn("تعذر حساب أبعاد المجسم.");
+        return;
+    }
+
+    /*
+       ثانيًا: ضبط الحجم العام.
+       الحد الأقصى للبعد = 2.5 وحدة.
+    */
 
     const targetSize = 2.5;
     const factor = targetSize / maxDimension;
@@ -918,7 +936,81 @@ function normalizeModel(modelEntity) {
         factor
     );
 
+    modelEntity.object3D.updateMatrixWorld(true);
+
+    /*
+       ثالثًا: حساب حدود المجسم بعد تغيير حجمه.
+    */
+
+    const scaledBox = new THREE.Box3().setFromObject(object);
+
+    /*
+       رابعًا: تحويل حدود المجسم إلى الإحداثيات المحلية
+       الخاصة بعنصر modelEntity.
+
+       هذا مهم لأن المجسم موجود داخل wrapper جغرافي.
+       نريد تصحيح موضعه الداخلي دون تغيير إحداثيات GPS.
+    */
+
+    const inverseMatrix = new THREE.Matrix4()
+        .copy(modelEntity.object3D.matrixWorld)
+        .invert();
+
+    const corners = [
+        new THREE.Vector3(scaledBox.min.x, scaledBox.min.y, scaledBox.min.z),
+        new THREE.Vector3(scaledBox.min.x, scaledBox.min.y, scaledBox.max.z),
+        new THREE.Vector3(scaledBox.min.x, scaledBox.max.y, scaledBox.min.z),
+        new THREE.Vector3(scaledBox.min.x, scaledBox.max.y, scaledBox.max.z),
+        new THREE.Vector3(scaledBox.max.x, scaledBox.min.y, scaledBox.min.z),
+        new THREE.Vector3(scaledBox.max.x, scaledBox.min.y, scaledBox.max.z),
+        new THREE.Vector3(scaledBox.max.x, scaledBox.max.y, scaledBox.min.z),
+        new THREE.Vector3(scaledBox.max.x, scaledBox.max.y, scaledBox.max.z)
+    ];
+
+    const localBox = new THREE.Box3();
+
+    corners.forEach(function(point) {
+        point.applyMatrix4(inverseMatrix);
+        localBox.expandByPoint(point);
+    });
+
+    /*
+       خامسًا: حساب مركز المجسم وأدنى نقطة فيه.
+    */
+
+    const center = new THREE.Vector3();
+    localBox.getCenter(center);
+
+    /*
+       سادسًا: تعديل موضع المجسم الداخلي:
+       - توسيط أفقي على X.
+       - توسيط أفقي على Z.
+       - رفعه حتى تصبح قاعدته عند مستوى الصفر.
+    */
+
+    modelEntity.object3D.position.x -= center.x;
+    modelEntity.object3D.position.z -= center.z;
+    modelEntity.object3D.position.y -= localBox.min.y;
+
+    modelEntity.object3D.updateMatrixWorld(true);
+
+    /*
+       حفظ الحجم الأساسي بعد الضبط،
+       حتى تعمل أزرار التكبير والتصغير وإعادة الضبط.
+    */
+
     modelEntity.dataset.baseScale = String(factor);
+
+    modelEntity.dataset.normalized = "true";
+
+    console.log("تم ضبط قاعدة المجسم وتوسيطه:", {
+        name: models[
+            Number(modelEntity.getAttribute("data-model-index"))
+        ].name,
+        originalSize: originalSize,
+        baseScale: factor,
+        localBounds: localBox
+    });
 }
 
 /* ==========================================
@@ -1063,12 +1155,12 @@ function findModelFromTouch(clientX, clientY) {
 
     raycaster.setFromCamera(pointer, scene.camera);
 
-    const modelEntities = [];
+    const modelElements = Array.from(
+        document.querySelectorAll(".ar-model")
+    );
 
-    document.querySelectorAll(".ar-model").forEach(function(element) {
-        if (element.object3D) {
-            modelEntities.push(element.object3D);
-        }
+    const modelEntities = modelElements.map(function(element) {
+        return element.object3D;
     });
 
     const hits = raycaster.intersectObjects(modelEntities, true);
@@ -1084,8 +1176,7 @@ function findModelFromTouch(clientX, clientY) {
             if (hitObject === modelEntities[i]) {
 
                 const index = Number(
-                    document.querySelectorAll(".ar-model")[i]
-                    .getAttribute("data-model-index")
+                    modelElements[i].getAttribute("data-model-index")
                 );
 
                 selectModel(index);
@@ -1101,9 +1192,7 @@ function findModelFromTouch(clientX, clientY) {
 }
 
 /* ==========================================
-   التفاعل باللمس:
-   سحب أفقي ورأسي للتدوير
-   إصبعان للتكبير والتصغير
+   التفاعل باللمس
 ========================================== */
 
 const gestureLayer = document.getElementById("gestureLayer");

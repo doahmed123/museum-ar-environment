@@ -238,10 +238,17 @@ a-scene canvas {
     margin-bottom: 6px;
 }
 
+/* لا تظهر معلومات المجسم إلا عند الضغط على الزر */
+
 #modelInfo {
+    display: none;
     font-size: 12px;
     line-height: 1.8;
     color: #e5eaf2;
+    padding: 9px;
+    margin-top: 8px;
+    border-radius: 8px;
+    background: rgba(255,255,255,.08);
 }
 
 #modelList {
@@ -466,9 +473,7 @@ a-scene canvas {
 
         <div id="modelTitle">لم يتم اختيار مجسم</div>
 
-        <div id="modelInfo">
-            بعد ظهور المجسمات، اضغط على أحدها لعرض معلوماته التعليمية.
-        </div>
+        <div id="modelInfo"></div>
 
         <div id="modelList">
             <button class="model-choice" data-index="0">أمنحتب الثاني</button>
@@ -1331,8 +1336,18 @@ function selectModel(index) {
     document.getElementById("modelTitle").textContent =
         models[index].name;
 
-    document.getElementById("modelInfo").textContent =
-        models[index].description;
+    /*
+      تحديث نص المعلومات دون إظهارها تلقائيًا.
+      تظل المعلومات مخفية حتى يضغط المستخدم على الزر.
+    */
+
+    const modelInfo = document.getElementById("modelInfo");
+
+    modelInfo.textContent = models[index].description;
+    modelInfo.style.display = "none";
+
+    document.getElementById("showInfo").textContent =
+        "عرض المعلومات";
 
     document.getElementById("feedback").textContent =
         "تم اختيار " + models[index].name +
@@ -1798,6 +1813,10 @@ document.getElementById("resetModel").addEventListener(
     resetModel
 );
 
+/* ==========================================
+   زر عرض المعلومات وإخفائها
+========================================== */
+
 document.getElementById("showInfo").addEventListener(
     "click",
     function() {
@@ -1810,8 +1829,41 @@ document.getElementById("showInfo").addEventListener(
             return;
         }
 
-        document.getElementById("modelInfo").textContent =
-            models[selectedIndex].description;
+        const modelInfo = document.getElementById("modelInfo");
+        const showInfoButton = document.getElementById("showInfo");
+
+        /*
+          إذا كانت المعلومات مخفية:
+          يتم عرض معلومات المجسم المختار.
+        */
+
+        if (
+            modelInfo.style.display === "none" ||
+            modelInfo.style.display === ""
+        ) {
+
+            modelInfo.textContent =
+                models[selectedIndex].description;
+
+            modelInfo.style.display = "block";
+
+            showInfoButton.textContent =
+                "إخفاء المعلومات";
+
+        }
+
+        /*
+          إذا كانت المعلومات ظاهرة:
+          يتم إخفاؤها مرة أخرى.
+        */
+
+        else {
+
+            modelInfo.style.display = "none";
+
+            showInfoButton.textContent =
+                "عرض المعلومات";
+        }
     }
 );
 
